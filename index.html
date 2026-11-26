@@ -1,0 +1,1063 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Blind Spot Dashboard</title>
+<meta name="description" content="A free, single-file dashboard that shows project delays, site progress and team overload as they happen, with a built-in two-week human vs dashboard test.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230550D1'/%3E%3Crect x='6' y='9' width='14' height='4' rx='2' fill='%23fff'/%3E%3Crect x='6' y='16' width='20' height='4' rx='2' fill='%23fff'/%3E%3Crect x='6' y='23' width='10' height='3' rx='1.5' fill='%23fff' fill-opacity='.7'/%3E%3C/svg%3E">
+<style>
+:root{
+  /* Palette taken from the Deutsche Bank brand guide (Basic elements, colours); status colours from its accent colours. */
+  --bg:#EDF1F7; --card:#FFFFFF; --ink:#16184E; --mute:#5B6288; --line:#D5DCEA; --soft:#F5F8FC;
+  --deep:#1E2A78; --brand:#0550D1; --brand-d:#0A3FA3; --bright:#34A6DC; --mid:#0069B1; --light:#CDEBF6; --ice:#ECF4FC;
+  --ok:#25A62D; --ok-ink:#1B7A21; --ok-bg:#E3F4E4;
+  --risk:#F28011; --risk-ink:#9A4A06; --risk-bg:#FDEBD9;
+  --bad:#E7001D; --bad-ink:#B50017; --bad-bg:#FBDDE1;
+  --meet:#C18EBD; --meet-ink:#6A2F68; --meet-bg:#F3E6F2;
+  --track:#E3E9F3; --busy:#6F8BD8; --room:#8CC9EB;
+  color-scheme: light;
+}
+*{box-sizing:border-box}
+[hidden]{display:none !important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+.wrap{max-width:1240px;margin:0 auto;padding:20px 16px 56px}
+header.top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+h1{font-size:22px;line-height:1.2;margin:0;color:var(--deep)}
+h2{font-size:17px;margin:22px 0 10px;color:var(--deep)}
+h3{font-size:15px;margin:0 0 6px;color:var(--deep)}
+.sub{color:var(--mute);margin:4px 0 0;font-size:14px}
+a{color:var(--brand)}
+code{background:var(--soft);border:1px solid var(--line);border-radius:5px;padding:0 4px;font-size:12.5px}
+.badge{display:inline-block;background:var(--brand);color:#fff;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700;letter-spacing:.05em;margin-left:8px;vertical-align:middle}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+button,.btn{font:inherit;cursor:pointer}
+.btn{border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:10px;font-weight:600;text-decoration:none;display:inline-block}
+.btn:hover{border-color:var(--brand)}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+.btn.primary:hover{background:var(--brand-d)}
+.btn.small{padding:5px 10px;font-size:13px}
+.btn.danger{color:var(--bad-ink)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:16px 0}
+.tab{border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 16px;border-radius:999px;font-weight:600}
+.tab[aria-selected="true"]{background:var(--deep);border-color:var(--deep);color:#fff}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.cols{display:grid;grid-template-columns:1.35fr 1fr;gap:14px;align-items:start}
+.cols2{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+.cols-city{display:grid;grid-template-columns:1.7fr 1fr;gap:14px;align-items:start}
+.cols>*,.cols2>*,.grid4>*,.cols-city>*{min-width:0}
+@media(max-width:900px){.grid4{grid-template-columns:repeat(2,minmax(0,1fr))}.cols,.cols2,.cols-city{grid-template-columns:minmax(0,1fr)}}
+.kpi .l{color:var(--mute);font-size:13px}
+.kpi .v{font-size:28px;font-weight:800;line-height:1.15;margin-top:2px;color:var(--deep)}
+.kpi .n{color:var(--mute);font-size:12px;min-height:18px}
+.kpi.hot{background:var(--risk-bg);border-color:#F6C79A}
+.kpi.hot .v{color:var(--risk-ink)}
+.tag{display:inline-block;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:700;white-space:nowrap}
+.tag.ok,.tag.s-ok{background:var(--ok-bg);color:var(--ok-ink)}
+.tag.risk,.tag.s-fix{background:var(--risk-bg);color:var(--risk-ink)}
+.tag.late{background:var(--bad-bg);color:var(--bad-ink)}
+.tag.done,.tag.s-todo{background:var(--track);color:var(--mute)}
+.tag.s-wip{background:var(--light);color:var(--deep)}
+.tag.s-meet{background:var(--meet-bg);color:var(--meet-ink)}
+.mute{color:var(--mute)}
+.small{font-size:13px}
+.alert{border-left:5px solid var(--risk);margin-bottom:10px}
+.alert.late{border-left-color:var(--bad)}
+.alert p{margin:5px 0}
+.alert .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.empty{color:var(--mute);padding:6px 0}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:8px 8px;border-bottom:1px solid var(--line);vertical-align:middle;font-size:14px}
+th{color:var(--mute);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+td.num,th.num{text-align:right}
+.bar{position:relative;height:10px;background:var(--track);border-radius:6px;min-width:90px}
+.bar i{display:block;height:100%;border-radius:6px;background:var(--busy)}
+.bar i.o{background:var(--risk)}
+.bar i.p{background:var(--bright)}
+.bar b{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink);opacity:.7}
+.wl{display:grid;grid-template-columns:78px 1fr 48px;gap:8px;align-items:center;margin:7px 0}
+.wl .nm{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wl .pc{text-align:right;font-size:13px;font-variant-numeric:tabular-nums}
+.wl .bar{height:14px}
+.wl .bar i.over{background:var(--risk)}
+.wl .bar i.room{background:var(--room)}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--mute);margin-top:10px}
+.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.legend .l1::before{background:var(--room)}.legend .l2::before{background:var(--busy)}.legend .l3::before{background:var(--risk)}
+.legend .ls-todo::before{background:#8C95B5}.legend .ls-wip::before{background:var(--brand)}.legend .ls-ok::before{background:var(--ok)}.legend .ls-fix::before{background:var(--risk)}.legend .ls-meet::before{background:#9A5C9A}
+form.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;align-items:end}
+label{display:block;font-size:12px;color:var(--mute);font-weight:600}
+input[type=text],input[type=number],input[type=date],select{width:100%;margin-top:3px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);font:inherit}
+input:focus-visible,select:focus-visible,button:focus-visible,.btn:focus-visible,[tabindex]:focus-visible{outline:3px solid #8CB4F2;outline-offset:1px}
+.note{background:var(--ice);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13px;color:var(--mute)}
+.warn{background:var(--risk-bg);border:1px solid #F6C79A;color:var(--risk-ink);border-radius:10px;padding:10px 12px;font-size:14px;font-weight:600}
+.cmp{display:grid;grid-template-columns:140px 1fr;gap:6px 10px;align-items:center;margin:6px 0}
+.cmp .bar{height:16px}
+.cmp .bar i.pp{background:#9CB3E6}
+.cmp .bar i.d{background:var(--brand)}
+.big{font-size:24px;font-weight:800;color:var(--deep)}
+.check{display:flex;gap:10px;align-items:flex-start;margin:7px 0;font-size:14px}
+.check input{margin-top:4px;width:17px;height:17px;accent-color:var(--brand)}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--deep);color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:92vw;z-index:9}
+#toast.show{opacity:1}
+footer{margin-top:34px;color:var(--mute);font-size:13px;text-align:center}
+.msg{margin:10px 0;padding:10px 12px;border-radius:10px;font-size:14px}
+.msg.ok{background:var(--ok-bg);color:var(--ok-ink)}.msg.err{background:var(--bad-bg);color:var(--bad-ink)}
+
+/* icons */
+.ico{width:18px;height:18px;flex:none;vertical-align:-3px;overflow:visible}
+.ico.lg{width:22px;height:22px}
+/* city */
+.citybox{background:linear-gradient(#F7FAFE,#E9F0FA);border:1px solid var(--line);border-radius:14px;padding:6px;overflow:hidden}
+.citybox svg.city{display:block;width:100%;height:auto;max-height:680px}
+.bld{cursor:pointer;outline:none}
+.bld:focus-visible .selring{stroke:var(--brand);stroke-width:3}
+.bld.dim{opacity:.4}
+.bld .roofhover{opacity:0}
+.bld:hover .roofhover{opacity:.25}
+.selring{fill:none;stroke:var(--brand);stroke-width:2.5;stroke-dasharray:6 5}
+.sysrow{display:grid;grid-template-columns:26px 1fr minmax(120px,1.1fr);gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.sysrow input[type=text]{margin:4px 0 0;padding:5px 8px;font-size:13px}
+.sysrow select{margin:0;padding:6px 8px;font-size:13px}
+.chip{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--line);background:var(--ice);border-radius:999px;padding:3px 10px;font-size:13px;cursor:pointer;margin:2px 4px 2px 0;color:var(--ink)}
+.chip:hover{border-color:var(--brand)}
+/* office */
+.floor{background-color:#E8EFF9;background-image:linear-gradient(45deg,rgba(5,80,209,.05) 25%,transparent 25%,transparent 75%,rgba(5,80,209,.05) 75%),linear-gradient(45deg,rgba(5,80,209,.05) 25%,transparent 25%,transparent 75%,rgba(5,80,209,.05) 75%);background-size:56px 56px;background-position:0 0,28px 28px;border:1px solid var(--line);border-radius:14px;padding:14px}
+.desks{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.desk{background:#fff;border:2px solid transparent;border-radius:14px;padding:6px 10px 10px;cursor:pointer;box-shadow:0 1px 0 var(--line),0 10px 20px -14px rgba(22,24,78,.45)}
+.desk:hover{border-color:var(--light)}
+.desk.sel{border-color:var(--brand)}
+.desk.target{outline:2px dashed var(--bright);outline-offset:2px}
+.desk.over{border-color:var(--bright);background:var(--ice)}
+.desk .stage svg{width:100%;height:104px;display:block}
+.desk .who{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline}
+.flag{display:inline-block;border-radius:999px;padding:1px 8px;font-size:11px;font-weight:700;margin-left:auto}
+.flag.help{background:var(--risk-bg);color:var(--risk-ink)}
+.flag.busy{background:var(--light);color:var(--deep)}
+.flag.room{background:var(--ok-bg);color:var(--ok-ink)}
+.meter{display:grid;grid-template-columns:74px 1fr;gap:8px;align-items:center;font-size:12px;color:var(--mute);margin:5px 0}
+.task{position:relative;display:flex;justify-content:space-between;gap:8px;font-size:12px;padding:4px 8px 6px;border-radius:8px;background:var(--ice);border:1px solid var(--line);margin-top:4px;cursor:grab;overflow:hidden}
+.task .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.task .h{white-space:nowrap;color:var(--mute)}
+.task .prog{position:absolute;left:0;bottom:0;height:3px;background:var(--bright)}
+.task.sel{border-color:var(--brand);background:#fff;box-shadow:0 0 0 2px rgba(5,80,209,.25)}
+.task.done{opacity:.55}
+.task.from::after{content:"";position:absolute;right:0;top:0;border:6px solid transparent;border-top-color:var(--meet);border-right-color:var(--meet)}
+.stackmore{font-size:12px;color:var(--mute);margin-top:4px}
+
+/* animation */
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes ring{0%{transform:scale(.7);opacity:.9}100%{transform:scale(2.3);opacity:0}}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@keyframes typeL{0%,100%{transform:rotate(0)}50%{transform:rotate(-9deg)}}
+@keyframes typeR{0%,100%{transform:rotate(0)}50%{transform:rotate(9deg)}}
+@keyframes wave{0%,100%{transform:rotate(-14deg)}50%{transform:rotate(22deg)}}
+@keyframes breathe{0%,100%{transform:scaleY(1)}50%{transform:scaleY(1.035)}}
+@keyframes steam{0%{opacity:0;transform:translateY(0)}40%{opacity:.85}100%{opacity:0;transform:translateY(-9px)}}
+@keyframes shake{0%,100%{transform:translateX(0)}30%{transform:translateX(-1.2px)}70%{transform:translateX(1.2px)}}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.2}}
+@keyframes wobble{0%,100%{transform:rotate(-14deg)}50%{transform:rotate(14deg)}}
+@keyframes flick{0%,100%{transform:scale(1,1)}50%{transform:scale(.92,1.08)}}
+@keyframes flow{to{stroke-dashoffset:-14}}
+.a-spin{animation:spin 2.2s linear infinite}
+.a-spin-slow{animation:spin 6s linear infinite}
+.a-wobble{animation:wobble 1.2s ease-in-out infinite}
+.a-bob{animation:bob 1.3s ease-in-out infinite}
+.a-blink{animation:blink 1.4s ease-in-out infinite}
+.a-flick{animation:flick .9s ease-in-out infinite}
+.a-ring{animation:ring 1.8s ease-out infinite}
+.a-typeL{animation:typeL .55s ease-in-out infinite}
+.a-typeR{animation:typeR .55s ease-in-out .27s infinite}
+.a-wave{animation:wave .8s ease-in-out infinite}
+.a-breathe{animation:breathe 3.2s ease-in-out infinite}
+.a-steam{animation:steam 2.4s ease-in infinite}
+.a-shake{animation:shake .35s linear infinite}
+.a-flow{stroke-dasharray:3 4;animation:flow .9s linear infinite}
+.noanim *,.noanim *::before,.noanim *::after{animation:none !important;transition:none !important}
+@media (prefers-reduced-motion:reduce){.anim-auto *{animation:none !important;transition:none !important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>Blind Spot Dashboard <span id="demoBadge" class="badge" hidden>DEMO DATA</span></h1>
+      <p class="sub">See delays, site progress and overload while they are small. Your data never leaves this browser.</p>
+    </div>
+    <div class="actions" id="topActions"></div>
+  </header>
+  <nav class="tabs" role="tablist" aria-label="Sections" id="tabs"></nav>
+  <main id="view" aria-live="polite"></main>
+  <footer><a href="https://x.com/Tserawho" rel="noopener">@Tserawho</a></footer>
+</div>
+<div id="toast" role="status"></div>
+<noscript><div class="wrap"><div class="warn">This tool needs JavaScript enabled.</div></div></noscript>
+
+<script>
+(() => {
+'use strict';
+
+/* ---------- helpers ---------- */
+const LS_KEY = 'blindspot.v2';
+const DAY = 86400000;
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const usd = n => '$' + Math.round(n).toLocaleString('en-US');
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const iso = t => new Date(t).toISOString().slice(0, 10);
+const r1 = n => Math.round(n * 10) / 10;
+const pct = n => Math.round(n) + '%';
+const sum = (a, f) => a.reduce((s, x) => s + f(x), 0);
+const mean = a => a.length ? a.reduce((s, x) => s + x, 0) / a.length : null;
+const trunc = (s, n) => String(s).length > n ? String(s).slice(0, n - 1) + '…' : String(s);
+function ago(ts) {
+  const s = Math.max(0, (Date.now() - ts) / 1000);
+  if (s < 60) return 'just now';
+  if (s < 3600) return Math.round(s / 60) + ' min ago';
+  if (s < 86400) return Math.round(s / 3600) + ' h ago';
+  return Math.round(s / 86400) + ' d ago';
+}
+function span(ms) {
+  const s = ms / 1000;
+  if (s < 60) return Math.max(1, Math.round(s)) + ' s';
+  if (s < 3600) return Math.round(s / 60) + ' min';
+  if (s < 86400) return r1(s / 3600) + ' h';
+  return r1(s / 86400) + ' d';
+}
+let toastTimer;
+function toast(t) {
+  const el = $('#toast'); el.textContent = t; el.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+}
+
+/* ---------- CSV ---------- */
+function parseCSV(text) {
+  const rows = []; let row = [], cur = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"') { if (text[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += c; }
+    else if (c === '"') q = true;
+    else if (c === ',') { row.push(cur); cur = ''; }
+    else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(cur); cur = ''; rows.push(row); row = []; }
+    else cur += c;
+  }
+  if (cur !== '' || row.length) { row.push(cur); rows.push(row); }
+  return rows.filter(r => r.some(x => x.trim() !== ''));
+}
+function csvObjects(text, required) {
+  const rows = parseCSV(text.replace(/^﻿/, ''));
+  if (rows.length < 2) throw new Error('The file has a header but no data rows.');
+  if (rows.length > 5001) throw new Error('Too many rows (limit is 5,000).');
+  const head = rows[0].map(h => h.trim().toLowerCase());
+  for (const r of required) if (!head.includes(r)) throw new Error('Missing column: ' + r);
+  return rows.slice(1).map(r => Object.fromEntries(head.map((h, i) => [h, (r[i] ?? '').trim()])));
+}
+function csvCell(v) {
+  if (v === null || v === undefined) return '';
+  let s = String(v);
+  if (typeof v !== 'number' && /^[=+\-@\t\r]/.test(s)) s = "'" + s; // block spreadsheet formula injection
+  return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
+const toCSV = (head, rows) => [head.join(','), ...rows.map(r => r.map(csvCell).join(','))].join('\n') + '\n';
+function download(name, text, type = 'text/csv') {
+  const url = URL.createObjectURL(new Blob([text], { type: type + ';charset=utf-8' }));
+  const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click();
+  a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+const need = (v, label, row) => { const n = parseFloat(String(v).replace(/[$,%\s]/g, '')); if (!isFinite(n)) throw new Error(`Row ${row}: "${label}" must be a number.`); return n; };
+const opt = (v, label, row) => v === '' ? null : need(v, label, row);
+const needDate = (v, label, row) => { if (!isFinite(Date.parse(v))) throw new Error(`Row ${row}: "${label}" must be a date like 2026-12-31.`); return v; };
+
+/* ---------- constants ---------- */
+const SYSTEMS = [
+  { key: 'Ventilation', icon: 'fan' }, { key: 'Heating', icon: 'flame' }, { key: 'Cooling', icon: 'snow' },
+  { key: 'Electrical', icon: 'bolt' }, { key: 'Controls', icon: 'signal' }
+];
+const ST = {
+  todo: { label: 'Not started', color: '#8C95B5' },
+  wip:  { label: 'Installation', color: '#0550D1' },
+  ok:   { label: 'Done', color: '#25A62D' },
+  fix:  { label: 'Needs correction', color: '#F28011' },
+  meet: { label: 'Meeting needed', color: '#9A5C9A' }
+};
+const ST_ALIAS = { 'not started': 'todo', 'installation': 'wip', 'in progress': 'wip', 'done': 'ok', 'needs correction': 'fix', 'correction': 'fix', 'meeting needed': 'meet', 'meeting': 'meet' };
+const ROOF = { fix: '#FBD9B8', meet: '#EBD3EA', wip: '#C9DBF7', ok: '#CBEBCD', todo: '#E3E9F3' };
+const worst = sts => sts.includes('fix') ? 'fix' : sts.includes('meet') ? 'meet' : sts.includes('wip') ? 'wip' : (sts.length && sts.every(x => x === 'ok')) ? 'ok' : 'todo';
+
+/* ---------- animated icons (24x24, stroke style) ---------- */
+function ico(name, o = {}) {
+  const c = o.cls || '', col = o.color || 'currentColor';
+  const pos = o.x !== undefined ? ` x="${o.x}" y="${o.y}" width="${o.size}" height="${o.size}"` : '';
+  const live = o.live !== false;
+  const body = {
+    fan: `<g class="${live ? (o.fast ? 'a-spin' : 'a-spin-slow') : ''}" style="transform-origin:12px 12px" fill="${col}" fill-opacity=".85"><ellipse cx="12" cy="6.2" rx="2.8" ry="4.8"/><ellipse cx="12" cy="6.2" rx="2.8" ry="4.8" transform="rotate(120 12 12)"/><ellipse cx="12" cy="6.2" rx="2.8" ry="4.8" transform="rotate(240 12 12)"/></g><circle cx="12" cy="12" r="2" fill="${col}"/>`,
+    flame: `<path class="${live ? 'a-flick' : ''}" style="transform-origin:12px 20px" fill="${col}" d="M12 2.5c1 3.6 5.2 5.6 5.2 10.2a5.2 5.2 0 0 1-10.4 0c0-2.1 1-3.6 2.1-4.7.1 1.6.9 2.4 1.6 2.6C10.3 8.4 10.8 5.4 12 2.5z"/>`,
+    snow: `<g class="${live ? 'a-spin-slow' : ''}" style="transform-origin:12px 12px" stroke="${col}" stroke-width="2" stroke-linecap="round" fill="none"><path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5 4.2 16.5"/><path d="M9.5 4.8 12 6.6l2.5-1.8M9.5 19.2 12 17.4l2.5 1.8"/></g>`,
+    bolt: `<path class="${live ? 'a-blink' : ''}" fill="${col}" d="M13.4 2.5 5.2 13.6h5.9l-1 7.9 8.2-11.2h-6z"/>`,
+    signal: `<g stroke="${col}" stroke-width="2" stroke-linecap="round" fill="none"><path class="${live ? 'a-blink' : ''}" d="M4.5 11.5a10 10 0 0 1 15 0"/><path class="${live ? 'a-blink' : ''}" style="animation-delay:.3s" d="M7.7 14.7a5.6 5.6 0 0 1 8.6 0"/></g><circle cx="12" cy="18.4" r="1.7" fill="${col}"/>`,
+    wrench: `<g class="${live ? 'a-wobble' : ''}" style="transform-origin:12px 12px"><path fill="${col}" d="M15.2 3.6a5 5 0 0 0-4.7 6.6L3.9 16.8a2.3 2.3 0 0 0 3.3 3.3l6.6-6.6a5 5 0 0 0 6.6-4.7l-3 3-2.7-.7-.7-2.7 3-3a5 5 0 0 0-1.8-.8z"/></g>`,
+    alert: `<g class="${live ? 'a-bob' : ''}"><path fill="${col}" stroke="${col}" stroke-width="1.4" stroke-linejoin="round" d="M12 3.2 21.6 20H2.4z"/><rect x="11" y="9" width="2" height="6" rx="1" fill="#fff"/><circle cx="12" cy="17.2" r="1.2" fill="#fff"/></g>`,
+    cal: `<g stroke="${col}" stroke-width="2" stroke-linecap="round" fill="none"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></g><circle class="${live ? 'a-blink' : ''}" cx="12" cy="15.2" r="2" fill="${col}"/>`,
+    check: `<path d="M5 12.5l4.5 4.5L19 7.5" stroke="${col}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`,
+    todo: `<circle cx="12" cy="12" r="7" stroke="${col}" stroke-width="2" fill="none" stroke-dasharray="3 3"/>`
+  }[name] || '';
+  return `<svg class="ico ${c}"${pos} viewBox="0 0 24 24" aria-hidden="true" focusable="false">${body}</svg>`;
+}
+const sysIcon = (sys, status, o = {}) => ico(SYSTEMS.find(s => s.key === sys)?.icon || 'todo', { color: ST[status].color, live: status === 'wip' || status === 'ok' || status === 'fix' || o.live, ...o });
+
+/* ---------- state ---------- */
+function weekFrac() {
+  const d = new Date(), dow = d.getDay();
+  if (dow === 0 || dow === 6) return 1;
+  const hrs = clamp((d.getHours() + d.getMinutes() / 60 - 8) / 9, 0, 1);
+  return Math.max(0.1, ((dow - 1) + hrs) / 5);
+}
+function demoState() {
+  const t = Date.now(), d = n => iso(t + n * DAY), fr = weekFrac();
+  const people = [
+    ['Marco','Lead engineer',47.2],['Priya','Lead engineer',38.4],['Grace','Engineer',33.2],['Ava','Engineer',32.8],
+    ['Dan','Engineer',32.4],['Noah','Engineer',31.6],['Ben','Engineer',31.2],['Felix','Engineer',30.4],
+    ['Chloe','Designer',29.6],['Hugo','Designer',28.8],['Emma','Engineer',28],['Iris','Engineer',27.2],
+    ['Lena','Engineer',23.6],['Jonas','Engineer',23.6]
+  ];
+  const projects = [
+    ['Hartmann Office Tower','Marco',-50,20,60,184000,120],
+    ['Rhine Clinic HVAC','Priya',-40,30,55,96000,90],
+    ['Elm Street Lofts','Grace',-30,25,58,61000,70],
+    ['Port Logistics Hall','Ava',-60,10,84,120000,40],
+    ['Westside School','Dan',-20,60,27,78000,150],
+    ['Greenfield Data Room','Noah',-45,15,72,143000,60],
+    ['Maple Court Retrofit','Ben',-25,35,44,52000,80],
+    ['Lakeview Hotel','Priya',-35,40,48,88000,110],
+    ['Union Station Annex','Felix',-15,45,26,67000,130]
+  ];
+  // order: Ventilation, Heating, Cooling, Electrical, Controls
+  const sysMatrix = {
+    'Hartmann Office Tower': ['fix','wip','meet','wip','todo'],
+    'Rhine Clinic HVAC': ['wip','wip','wip','ok','todo'],
+    'Elm Street Lofts': ['ok','wip','todo','wip','todo'],
+    'Port Logistics Hall': ['ok','ok','ok','ok','wip'],
+    'Westside School': ['todo','todo','todo','wip','todo'],
+    'Greenfield Data Room': ['ok','wip','ok','ok','meet'],
+    'Maple Court Retrofit': ['wip','ok','todo','wip','todo'],
+    'Lakeview Hotel': ['wip','wip','wip','todo','todo'],
+    'Union Station Annex': ['todo','wip','todo','todo','todo']
+  };
+  const notes = { 'Hartmann Office Tower|Ventilation': 'Load calculations are 3 days behind', 'Hartmann Office Tower|Cooling': 'Client review meeting needed', 'Greenfield Data Room|Controls': 'Agree control sequence with client' };
+  const systems = [];
+  for (const [pn, arr] of Object.entries(sysMatrix)) arr.forEach((st, i) => systems.push({ project: pn, system: SYSTEMS[i].key, status: st, note: notes[pn + '|' + SYSTEMS[i].key] || '' }));
+  const titles = ['Load calculations','Duct layout','MEP coordination','Shop drawing review','Commissioning plan','Site survey','Control schematic','Pump sizing'];
+  const factor = { Marco: 0.6, Priya: 0.8 };
+  const tasks = []; let id = 1;
+  people.forEach((p, i) => {
+    const own = projects.filter(x => x[1] === p[0]).map(x => x[0]);
+    const pool = own.length >= 2 ? own : own.concat([projects[(i + 4) % 9][0]]);
+    const cnt = p[2] >= 35 ? 4 : 3, w = [.38, .27, .2, .15].slice(0, cnt), ws = sum(w, x => x);
+    let left = p[2];
+    for (let k = 0; k < cnt; k++) {
+      const planned = k === cnt - 1 ? r1(left) : r1(p[2] * w[k] / ws);
+      left = r1(left - planned);
+      const done = r1(planned * Math.min(1, fr * (factor[p[0]] ?? 1.05)));
+      tasks.push({ id: 't' + id++, person: p[0], project: k < cnt - 1 ? pool[0] : pool[1], title: (p[0] === 'Marco' && k === 0) ? 'HVAC load calculations' : titles[(i + k) % titles.length], planned, done });
+    }
+  });
+  return {
+    isDemo: true,
+    team: people.map(p => ({ name: p[0], role: p[1], capacity: 40, assigned: p[2] })),
+    projects: projects.map(p => ({ name: p[0], owner: p[1], start: d(p[2]), deadline: d(p[3]), progress: p[4], value: p[5], hours: p[6] })),
+    systems, tasks, seq: 1000, lastMove: null,
+    th: { overload: 85, optimal: 60, atRisk: 7, late: 15 },
+    alerts: {},
+    test: [
+      { week: 1, dept: 'Engineering', process: 'Project status', cp: 3, cd: 5, hp: 58, hd: 21, fa: 1, rh: 6 },
+      { week: 2, dept: 'Engineering', process: 'Project status', cp: 3, cd: 6, hp: 55, hd: 9, fa: 1, rh: 2 }
+    ],
+    calc: { loss: 600, perMonth: 4 },
+    audit: [], checks: {}, anim: undefined
+  };
+}
+function load() {
+  try {
+    const raw = localStorage.getItem(LS_KEY); if (!raw) return null;
+    const o = JSON.parse(raw);
+    if (!o || !Array.isArray(o.team) || !Array.isArray(o.projects)) return null;
+    return Object.assign(demoState(), o);
+  } catch (e) { return null; }
+}
+function save() { try { localStorage.setItem(LS_KEY, JSON.stringify(S)); } catch (e) { /* storage may be blocked */ } }
+let S = load() || demoState();
+if (S.anim === undefined) S.anim = !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+let view = 'dash';
+let dataMsg = null;
+const sel = { project: null, person: null, task: null, focus: null, sys: 'Ventilation' };
+
+const getSys = (p, s) => S.systems.find(x => x.project === p && x.system === s) || { project: p, system: s, status: 'todo', note: '' };
+function setSys(p, s, patch) {
+  let r = S.systems.find(x => x.project === p && x.system === s);
+  if (!r) { r = { project: p, system: s, status: 'todo', note: '' }; S.systems.push(r); }
+  Object.assign(r, patch);
+}
+const rem = t => Math.max(0, t.planned - t.done);
+
+/* ---------- calculations ---------- */
+function calc() {
+  const th = S.th, now = Date.now(), frac = weekFrac(), tm = S.tasks.length > 0;
+  const team = S.team.map(p => {
+    const mine = S.tasks.filter(t => t.person === p.name);
+    const planned = tm ? sum(mine, t => t.planned) : p.assigned;
+    const assigned = r1(planned);
+    const done = r1(sum(mine, t => t.done));
+    const util = p.capacity > 0 ? assigned / p.capacity * 100 : 0;
+    const pace = tm && planned > 0 ? done / (planned * frac) : null;
+    const behind = pace !== null && pace < 0.75;
+    const state = (util > th.overload || behind) ? 'help' : (util < th.optimal && (pace === null || pace >= 0.9)) ? 'room' : 'busy';
+    return { ...p, assigned, util, done, planned: assigned, pace, behind, state, tasks: mine };
+  });
+  const byName = new Map(team.map(p => [p.name.toLowerCase(), p]));
+  const projects = S.projects.map(p => {
+    const s = Date.parse(p.start), e = Date.parse(p.deadline);
+    const exp = e > s ? clamp((now - s) / (e - s) * 100, 0, 100) : 100;
+    const gap = exp - p.progress;
+    const status = p.progress >= 100 ? 'done' : gap >= th.late ? 'late' : gap >= th.atRisk ? 'risk' : 'ok';
+    return { ...p, exp, gap, status, ownerP: byName.get(String(p.owner).toLowerCase()) || null };
+  });
+  return { team, projects, frac };
+}
+function syncAlerts(c) {
+  let changed = false;
+  const names = new Set(c.projects.map(p => p.name));
+  for (const p of c.projects) {
+    const a = S.alerts[p.name];
+    if (p.status === 'risk' || p.status === 'late') {
+      if (!a) { S.alerts[p.name] = { state: 'open', firstSeen: Date.now() }; changed = true; }
+    } else if (a && a.state === 'open') { delete S.alerts[p.name]; changed = true; }
+  }
+  for (const k of Object.keys(S.alerts)) if (!names.has(k)) { delete S.alerts[k]; changed = true; }
+  if (changed) save();
+}
+function suggest(p, c) {
+  const o = p.ownerP, th = S.th;
+  if (!o) return { cause: `Owner "${p.owner}" is not in the team list, so workload could not be checked.`, moves: [] };
+  const base = `${o.name} is at ${pct(o.util)} utilization (${r1(o.assigned)} of ${r1(o.capacity)} h/week).`;
+  if (o.util <= th.overload) return { cause: base + ' That is within limits, so look at scope, blockers or missing inputs instead.', moves: [] };
+  const excess = o.assigned - o.capacity * th.overload / 100;
+  let cands = c.team.filter(t => t.name !== o.name && t.util < th.optimal);
+  if (!cands.length) cands = c.team.filter(t => t.name !== o.name && t.util < th.overload - 10);
+  cands = cands.sort((a, b) => a.util - b.util).slice(0, 2)
+    .map(t => ({ t, room: Math.max(0, t.capacity * (th.overload - 10) / 100 - t.assigned) })).filter(x => x.room > 0);
+  const total = sum(cands, x => x.room);
+  if (!total) return { cause: base + ' Nobody on the team has enough spare capacity to take work.', moves: [] };
+  const move = Math.min(excess, total);
+  const moves = cands.map(x => ({ name: x.t.name, hours: r1(move * x.room / total) }));
+  return { cause: base, moves, total: r1(sum(moves, m => m.hours)), from: o.name };
+}
+function kpis(c) {
+  const active = c.projects.filter(p => p.status !== 'done');
+  const onTrack = active.filter(p => p.status === 'ok').length;
+  const cap = sum(c.team, t => t.capacity), asg = sum(c.team, t => t.assigned);
+  let risk = 0, mitig = 0;
+  for (const p of active) {
+    if (p.status !== 'risk' && p.status !== 'late') continue;
+    const a = S.alerts[p.name];
+    if (a && a.state === 'approved') mitig += p.value;
+    else if (a && (a.state === 'false' || a.state === 'dismissed')) { /* reviewed as not a problem */ }
+    else risk += p.value;
+  }
+  return { active: active.length, onTrack, util: cap ? asg / cap * 100 : 0, people: c.team.length, risk, mitig, cap, asg };
+}
+
+/* ---------- task handover (keeps finished work with the person who did it) ---------- */
+function handoverChunk(t, to, chunk, ops) {
+  chunk = r1(Math.min(chunk, rem(t)));
+  if (chunk <= 0.04) return 0;
+  if (t.done === 0 && chunk >= t.planned - 0.04) {
+    ops.push({ k: 'move', id: t.id, from: t.person, hadFrom: t.from });
+    t.from = t.person; t.person = to;
+  } else {
+    t.planned = r1(t.planned - chunk);
+    const n = { id: 'x' + (S.seq++), person: to, project: t.project, title: t.title, planned: chunk, done: 0, from: t.person };
+    S.tasks.push(n); ops.push({ k: 'split', src: t.id, nid: n.id, chunk });
+  }
+  return chunk;
+}
+function takeHours(from, to, hours, ops) {
+  let need = hours;
+  const list = S.tasks.filter(t => t.person === from && rem(t) > 0.05).sort((a, b) => rem(b) - rem(a));
+  for (const t of list) { if (need <= 0.04) break; need = r1(need - handoverChunk(t, to, need, ops)); }
+}
+function undoOps(ops) {
+  for (const o of [...ops].reverse()) {
+    if (o.k === 'move') { const t = S.tasks.find(x => x.id === o.id); if (t) { t.person = o.from; if (o.hadFrom) t.from = o.hadFrom; else delete t.from; } }
+    else { const s = S.tasks.find(x => x.id === o.src); if (s) s.planned = r1(s.planned + o.chunk); S.tasks = S.tasks.filter(x => x.id !== o.nid); }
+  }
+}
+
+/* ---------- figure (office) ---------- */
+function figure(st, n) {
+  const shirt = st === 'help' ? '#F28011' : st === 'room' ? '#34A6DC' : '#0550D1', skin = '#DDE6F5';
+  const typing = st !== 'room';
+  const papers = Array.from({ length: Math.min(5, Math.max(1, n)) }, (_, i) => { const y = 72 - i * 3; return `<polygon points="94,${y} 106,${y - 4} 117,${y} 105,${y + 4}" fill="#fff" stroke="#B9C4DE" stroke-width=".8"/>`; }).join('');
+  const mug = st === 'room' ? `<rect x="26" y="63" width="8" height="8" rx="2" fill="#fff" stroke="#8C95B5"/><path class="a-steam" d="M28 60c-2-3 2-4 0-7" stroke="#8C95B5" fill="none" stroke-linecap="round"/><path class="a-steam" style="animation-delay:1s" d="M32 60c-2-3 2-4 0-7" stroke="#8C95B5" fill="none" stroke-linecap="round"/>` : '';
+  const beacon = st === 'help' ? `<circle class="a-ring" cx="104" cy="8" r="6" fill="none" stroke="#F28011" stroke-width="2" style="transform-origin:104px 8px"/><circle cx="104" cy="8" r="5" fill="#F28011"/><rect x="103.2" y="4.6" width="1.6" height="4.2" fill="#fff"/><circle cx="104" cy="10.8" r=".95" fill="#fff"/>` : '';
+  return `<svg viewBox="0 -4 140 104" role="img" aria-hidden="true" focusable="false">
+    <ellipse cx="68" cy="94" rx="58" ry="6" fill="#16184E" fill-opacity=".08"/>
+    <g class="a-breathe" style="transform-origin:68px 50px"><rect x="57" y="22" width="22" height="28" rx="9" fill="${shirt}"/><circle cx="68" cy="14" r="8.5" fill="${skin}"/></g>
+    <polygon points="18,70 72,88 72,95 18,77" fill="#C7D0E6"/><polygon points="72,88 122,70 122,77 72,95" fill="#AEB9D6"/>
+    <polygon points="18,70 68,52 122,70 72,88" fill="#fff" stroke="#C7D0E6"/>
+    <polygon points="50,68 68,62 86,68 68,74" fill="#8C95B5"/><polygon points="50,68 68,62 68,49 50,55" fill="#16184E"/><polygon points="53,64 66,59.5 66,53 53,57.5" fill="#34A6DC" fill-opacity=".55"/>
+    <g class="${typing ? 'a-typeL' : ''}" style="transform-origin:60px 33px"><line x1="60" y1="33" x2="57" y2="63" stroke="${skin}" stroke-width="5.5" stroke-linecap="round"/></g>
+    ${st === 'help'
+      ? `<g class="a-wave" style="transform-origin:76px 33px"><line x1="76" y1="33" x2="92" y2="16" stroke="${skin}" stroke-width="5.5" stroke-linecap="round"/></g>`
+      : `<g class="${typing ? 'a-typeR' : ''}" style="transform-origin:76px 33px"><line x1="76" y1="33" x2="79" y2="63" stroke="${skin}" stroke-width="5.5" stroke-linecap="round"/></g>`}
+    <g class="${st === 'help' ? 'a-shake' : ''}">${papers}</g>${mug}${beacon}</svg>`;
+}
+
+/* ---------- views ---------- */
+const kpiCard = (l, v, n, hot) => `<div class="card kpi${hot ? ' hot' : ''}"><div class="l">${esc(l)}</div><div class="v">${esc(v)}</div><div class="n">${esc(n || '')}</div></div>`;
+const tagFor = s => ({ ok: ['ok', 'On track'], risk: ['risk', 'At risk'], late: ['late', 'Late'], done: ['done', 'Done'] }[s]);
+const emptyCard = `<div class="card"><h3>Nothing to show yet</h3><p class="mute">Import your team and projects in the <b>Data</b> tab, or load the demo.</p><p><button class="btn primary" data-a="reset-demo">Load demo data</button> <button class="btn" data-a="go-data">Go to Data</button></p></div>`;
+
+function renderDash(c) {
+  if (!c.team.length || !c.projects.length) return emptyCard;
+  const k = kpis(c);
+  const open = c.projects.filter(p => (p.status === 'risk' || p.status === 'late') && S.alerts[p.name] && S.alerts[p.name].state === 'open');
+  const resolved = c.projects.filter(p => S.alerts[p.name] && S.alerts[p.name].state !== 'open');
+  const alerts = open.length ? open.map(p => {
+    const a = S.alerts[p.name], sg = suggest(p, c), tg = tagFor(p.status);
+    const fix = sg.moves.length
+      ? `<p><b>Suggested fix:</b> move ${sg.total} h/week from ${esc(sg.from)} to ${sg.moves.map(m => `${esc(m.name)} (${m.hours} h)`).join(' and ')}.</p>`
+      : `<p><b>Suggested fix:</b> none automatic. A person should look at this one.</p>`;
+    return `<div class="card alert ${p.status === 'late' ? 'late' : ''}">
+      <h3>${esc(p.name)} <span class="tag ${tg[0]}">${tg[1]}</span> <span class="mute small">first seen ${ago(a.firstSeen)}</span></h3>
+      <p>Progress ${pct(p.progress)} vs ${pct(p.exp)} expected (${Math.round(p.gap)} points behind). ${usd(p.value)} at stake.</p>
+      <p><b>Likely cause:</b> ${esc(sg.cause)}</p>${fix}
+      <div class="btns">
+        ${sg.moves.length ? `<button class="btn primary small" data-a="approve" data-k="${esc(p.name)}">Approve fix</button>` : ''}
+        <button class="btn small" data-a="go-city" data-k="${esc(p.name)}">Show on map</button>
+        <button class="btn small" data-a="false" data-k="${esc(p.name)}">False alarm</button>
+        <button class="btn small" data-a="dismiss" data-k="${esc(p.name)}">Dismiss</button>
+      </div></div>`;
+  }).join('') : `<div class="card"><span class="mute">No open alerts. Everything is within your thresholds.</span></div>`;
+  const resolvedHtml = resolved.length ? `<div class="card small" style="margin-top:10px">${resolved.map(p => {
+    const a = S.alerts[p.name];
+    const lbl = a.state === 'approved' ? 'fix approved' : a.state === 'false' ? 'marked as false alarm' : 'dismissed';
+    return `<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;padding:4px 0"><span><b>${esc(p.name)}</b> · ${lbl} ${a.actedAt ? ago(a.actedAt) : ''}${a.actedAt ? ` · acted after ${span(a.actedAt - a.firstSeen)}` : ''}</span><button class="btn small" data-a="undo" data-k="${esc(p.name)}">Undo</button></div>`;
+  }).join('')}</div>` : '';
+  const ord = { late: 0, risk: 1, ok: 2, done: 3 };
+  const rows = [...c.projects].sort((a, b) => ord[a.status] - ord[b.status]).map(p => {
+    const tg = tagFor(p.status);
+    return `<tr><td><b>${esc(p.name)}</b></td><td>${esc(p.owner)}</td>
+      <td style="min-width:150px"><div class="bar" title="Progress ${pct(p.progress)}, expected ${pct(p.exp)}"><i class="${p.status === 'risk' || p.status === 'late' ? 'o' : ''}" style="width:${clamp(p.progress, 0, 100)}%"></i><b style="left:${clamp(p.exp, 0, 100)}%"></b></div><span class="mute small">${pct(p.progress)} · expected ${pct(p.exp)}</span></td>
+      <td>${esc(p.deadline)}</td><td><span class="tag ${tg[0]}">${tg[1]}</span></td><td class="num">${usd(p.value)}</td></tr>`;
+  }).join('');
+  const sorted = [...c.team].sort((a, b) => b.util - a.util);
+  const maxScale = Math.max(130, ...sorted.map(t => t.util + 5));
+  const wl = sorted.map(t => {
+    const cls = t.util > S.th.overload ? 'over' : t.util < S.th.optimal ? 'room' : '';
+    return `<div class="wl"><span class="nm" title="${esc(t.name)} · ${esc(t.role)}">${esc(t.name)}</span>
+      <div class="bar" title="${esc(t.name)}: ${r1(t.assigned)} of ${r1(t.capacity)} h/week"><i class="${cls}" style="width:${clamp(t.util / maxScale * 100, 0, 100)}%"></i><b style="left:${S.th.overload / maxScale * 100}%"></b></div>
+      <span class="pc">${pct(t.util)}</span></div>`;
+  }).join('');
+  return `<section class="grid4">
+      ${kpiCard('Active projects', k.active, '')}
+      ${kpiCard('On track', k.active ? pct(k.onTrack / k.active * 100) : '–', `${k.onTrack} of ${k.active} projects`)}
+      ${kpiCard('Team utilization', pct(k.util), `${k.people} people, ${r1(k.asg)} of ${r1(k.cap)} h/week`)}
+      ${kpiCard('Revenue at risk', usd(k.risk), k.mitig ? `${usd(k.mitig)} mitigation in progress` : 'open alerts only', k.risk > 0)}
+    </section>
+    <h2>Alerts</h2>${alerts}${resolvedHtml}
+    <div class="cols" style="margin-top:18px">
+      <section class="card"><h3>Projects</h3><div class="tablewrap"><table><thead><tr><th>Project</th><th>Owner</th><th>Progress</th><th>Deadline</th><th>Status</th><th class="num">Value</th></tr></thead><tbody>${rows}</tbody></table></div>
+        <p class="mute small">Dark tick on the bar = where the project should be today, based on start and deadline.</p></section>
+      <section class="card"><h3>Team workload</h3>${wl}
+        <div class="legend"><span class="l1">Has room (&lt;${S.th.optimal}%)</span><span class="l2">Busy</span><span class="l3">Overloaded (&gt;${S.th.overload}%)</span></div>
+        <p class="mute small">Tick = overload line. Workload is a signal about the process, not a verdict on a person.</p></section>
+    </div>`;
+}
+
+/* ----- city ----- */
+function projectSys(name) { return SYSTEMS.map(s => getSys(name, s.key).status); }
+function renderCity(c) {
+  if (!c.projects.length) return emptyCard;
+  const ps = c.projects, n = ps.length;
+  if (!sel.project || !ps.find(p => p.name === sel.project)) {
+    const al = ps.find(p => S.alerts[p.name] && S.alerts[p.name].state === 'open');
+    sel.project = (al || ps[0]).name;
+  }
+  const s = 30, cs = 6, fp = 2.5, cols = Math.ceil(Math.sqrt(n)), rows = Math.ceil(n / cols);
+  const PX = (x, y, z) => [(x - y) * 0.866 * s, (x + y) * 0.5 * s - z * s];
+  const pts = a => a.map(p => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
+  const X1 = cols * cs + 0.4, Y1 = rows * cs + 0.4, X0 = -0.8, Y0 = -0.8;
+  const ground = [PX(X0, Y0, 0), PX(X1, Y0, 0), PX(X1, Y1, 0), PX(X0, Y1, 0)];
+  const focusProjects = sel.focus ? new Set(S.tasks.filter(t => t.person === sel.focus).map(t => t.project).concat(S.projects.filter(p => p.owner === sel.focus).map(p => p.name))) : null;
+  const blds = ps.map((p, i) => {
+    const gx = i % cols, gy = Math.floor(i / cols), x0 = gx * cs + (cs - fp) / 2 - 0.2, y0 = gy * cs + (cs - fp) / 2 - 0.2, x1 = x0 + fp, y1 = y0 + fp;
+    const h = clamp(1.5 + p.value / 90000, 1.7, 3.4);
+    const sts = projectSys(p.name), wst = worst(sts), cnt = k => sts.filter(x => x === k).length;
+    return { p, i, gx, gy, x0, y0, x1, y1, h, sts, wst, cnt };
+  }).sort((a, b) => (a.gx + a.gy) - (b.gx + b.gy) || a.gx - b.gx);
+  let minY = Math.min(...ground.map(g => g[1])), minX = Math.min(...ground.map(g => g[0])), maxX = Math.max(...ground.map(g => g[0])), maxY = Math.max(...ground.map(g => g[1]));
+  for (const b of blds) minY = Math.min(minY, PX(b.x0, b.y0, b.h)[1] - 70);
+  const vb = `${(minX - 16).toFixed(0)} ${(minY - 8).toFixed(0)} ${(maxX - minX + 32).toFixed(0)} ${(maxY - minY + 40).toFixed(0)}`;
+  let lab = '';
+  let g = `<polygon points="${pts(ground)}" fill="#F4F7FB" stroke="#D5DCEA" stroke-width="1.5"/>`;
+  for (const b of blds) {
+    const plot = [PX(b.gx * cs - 0.3, b.gy * cs - 0.3, 0), PX(b.gx * cs + cs - 0.3, b.gy * cs - 0.3, 0), PX(b.gx * cs + cs - 0.3, b.gy * cs + cs - 0.3, 0), PX(b.gx * cs - 0.3, b.gy * cs + cs - 0.3, 0)];
+    g += `<polygon points="${pts(plot)}" fill="#DCE7F6" stroke="#CBD9EE"/>`;
+  }
+  // centre lines on roads
+  for (let i = 1; i < cols; i++) { const a = PX(i * cs - 0.3 - 0.4, Y0, 0), b = PX(i * cs - 0.3 - 0.4, Y1, 0); g += `<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}" stroke="#BFD0EA" stroke-width="1.2" class="a-flow"/>`; }
+  for (let j = 1; j < rows; j++) { const a = PX(X0, j * cs - 0.3 - 0.4, 0), b = PX(X1, j * cs - 0.3 - 0.4, 0); g += `<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}" stroke="#BFD0EA" stroke-width="1.2" class="a-flow"/>`; }
+  for (const b of blds) {
+    const { p, x0, y0, x1, y1, h, sts, wst, cnt } = b, isSel = sel.project === p.name;
+    const dim = focusProjects && !focusProjects.has(p.name);
+    const alerted = S.alerts[p.name] && S.alerts[p.name].state === 'open';
+    const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+    const left = [PX(x0, y1, 0), PX(x1, y1, 0), PX(x1, y1, h), PX(x0, y1, h)];
+    const right = [PX(x1, y0, 0), PX(x1, y1, 0), PX(x1, y1, h), PX(x1, y0, h)];
+    const roof = [PX(x0, y0, h), PX(x1, y0, h), PX(x1, y1, h), PX(x0, y1, h)];
+    const foot = [PX(x0 - .2, y0 - .2, 0), PX(x1 + .2, y0 - .2, 0), PX(x1 + .2, y1 + .2, 0), PX(x0 - .2, y1 + .2, 0)];
+    let wins = '';
+    const floors = Math.max(2, Math.floor(h / 0.62)), wc = 5;
+    for (let f = 0; f < floors; f++) for (let w = 0; w < wc; w++) {
+      const za = (f + 0.3) * h / floors, zb = (f + 0.75) * h / floors;
+      const xa = x0 + 0.2 + w * (fp - 0.3) / wc, xb = xa + (fp - 0.3) / wc * 0.62;
+      const ya = y0 + 0.2 + w * (fp - 0.3) / wc, yb = ya + (fp - 0.3) / wc * 0.62;
+      wins += `<polygon points="${pts([PX(xa, y1, za), PX(xb, y1, za), PX(xb, y1, zb), PX(xa, y1, zb)])}" fill="#fff" fill-opacity=".92"/>`;
+      wins += `<polygon points="${pts([PX(x1, ya, za), PX(x1, yb, za), PX(x1, yb, zb), PX(x1, ya, zb)])}" fill="#fff" fill-opacity=".72"/>`;
+    }
+    const rc = PX(cx, cy, h);
+    const vst = sts[0];
+    const fan = ico('fan', { x: (rc[0] - 11).toFixed(1), y: (rc[1] - 13).toFixed(1), size: 22, color: vst === 'fix' ? '#F28011' : vst === 'todo' || vst === 'meet' ? '#8C95B5' : '#0550D1', live: vst !== 'todo' && vst !== 'meet', fast: vst === 'wip' });
+    const badges = [['fix', 'alert'], ['meet', 'cal'], ['wip', 'wrench']].filter(x => cnt(x[0]) > 0);
+    const bc = PX(cx, cy, h);
+    let bd = '';
+    badges.forEach((bg, j) => {
+      const bx = bc[0] + (j - (badges.length - 1) / 2) * 34, by = bc[1] - 44;
+      bd += `<g><circle cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" r="14" fill="#fff" stroke="${ST[bg[0]].color}" stroke-width="2"/>${ico(bg[1], { x: (bx - 8).toFixed(1), y: (by - 9).toFixed(1), size: 16, color: ST[bg[0]].color })}<text x="${(bx + 11).toFixed(1)}" y="${(by + 17).toFixed(1)}" font-size="11" font-weight="700" fill="${ST[bg[0]].color}" stroke="#fff" stroke-width="3" paint-order="stroke" text-anchor="middle">${cnt(bg[0])}</text></g>`;
+    });
+    const lp = PX(cx, y1 + 0.55, 0);
+    g += `<g class="bld${dim ? ' dim' : ''}" data-a="sel-project" data-k="${esc(p.name)}" role="button" tabindex="0" aria-label="${esc(p.name)}: ${ST[wst].label}">
+      <title>${esc(p.name)}</title>
+      ${alerted ? `<ellipse class="a-ring" cx="${PX(cx, cy, 0)[0].toFixed(1)}" cy="${PX(cx, cy, 0)[1].toFixed(1)}" rx="62" ry="30" fill="none" stroke="#F28011" stroke-width="2.5" style="transform-box:fill-box;transform-origin:center"/>` : ''}
+      <polygon points="${pts(foot)}" class="selring" style="${isSel ? '' : 'display:none'}"/>
+      <polygon points="${pts(right)}" fill="#B9C6E2" stroke="#9FB0D3" stroke-width=".8"/>
+      <polygon points="${pts(left)}" fill="#D3DDF1" stroke="#9FB0D3" stroke-width=".8"/>${wins}
+      <polygon points="${pts(roof)}" fill="${ROOF[wst]}" stroke="#9FB0D3" stroke-width="1"/>
+      <polygon class="roofhover" points="${pts(roof)}" fill="#0550D1"/>${fan}${bd}
+</g>`;
+    lab += `<g data-a="sel-project" data-k="${esc(p.name)}" style="cursor:pointer"><text x="${lp[0].toFixed(1)}" y="${(lp[1] + 14).toFixed(1)}" text-anchor="middle" font-size="11.5" font-weight="${isSel ? 700 : 600}" fill="#16184E" stroke="#fff" stroke-width="3.2" paint-order="stroke">${esc(trunc(p.name, 20))}</text></g>`;
+    // small tree per plot
+    if (b.i % 2 === 0) { const tp = PX(b.gx * cs + cs - 0.7, b.gy * cs + 0.2, 0); g += `<g><rect x="${(tp[0] - 1.5).toFixed(1)}" y="${(tp[1] - 9).toFixed(1)}" width="3" height="9" fill="#8C95B5"/><circle cx="${tp[0].toFixed(1)}" cy="${(tp[1] - 14).toFixed(1)}" r="7" fill="#8CC9EB"/></g>`; }
+  }
+  const pj = ps.find(x => x.name === sel.project);
+  const sysRows = SYSTEMS.map(sy => {
+    const r = getSys(pj.name, sy.key);
+    return `<div class="sysrow"><span>${sysIcon(sy.key, r.status, { cls: 'lg' })}</span>
+      <div><b>${esc(sy.key)}</b><input type="text" maxlength="120" placeholder="Note" value="${esc(r.note)}" data-f="sys-note" data-k="${esc(pj.name)}" data-s="${esc(sy.key)}" aria-label="Note for ${esc(sy.key)}"></div>
+      <select data-f="sys-status" data-k="${esc(pj.name)}" data-s="${esc(sy.key)}" aria-label="Status of ${esc(sy.key)}">${Object.entries(ST).map(([k, v]) => `<option value="${k}" ${r.status === k ? 'selected' : ''}>${v.label}</option>`).join('')}</select></div>`;
+  }).join('');
+  const people = [...new Set(S.tasks.filter(t => t.project === pj.name).map(t => t.person))];
+  const tg = tagFor(pj.status);
+  const wstTag = `<span class="tag s-${worst(projectSys(pj.name))}">${ST[worst(projectSys(pj.name))].label}</span>`;
+  return `${sel.focus ? `<div class="note" style="margin-bottom:10px">Showing the objects of <b>${esc(sel.focus)}</b>. Other objects are dimmed. <button class="btn small" data-a="clear-focus">Clear</button></div>` : ''}
+  <div class="cols-city">
+    <div><div class="citybox"><svg class="city" viewBox="${vb}" role="group" aria-label="Isometric map of projects">${g}${lab}</svg></div>
+      <div class="legend"><span class="ls-todo">Not started</span><span class="ls-wip">Installation</span><span class="ls-ok">Done</span><span class="ls-fix">Needs correction</span><span class="ls-meet">Meeting needed</span></div>
+      <p class="mute small">Each building is a project. Roof colour = the most urgent system status. Icons above show how many systems need attention. Pulsing ring = open delay alert.</p></div>
+    <section class="card"><h3>${esc(pj.name)} ${wstTag}</h3>
+      <p class="small mute" style="margin:0 0 6px">Owner ${esc(pj.owner)} · <span class="tag ${tg[0]}">${tg[1]}</span> · ${pct(pj.progress)} of ${pct(100)} · deadline ${esc(pj.deadline)} · ${usd(pj.value)}</p>
+      ${sysRows}
+      <h3 style="margin-top:14px">Schedule a meeting</h3>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><select data-f="sys-pick" style="width:auto;margin:0">${SYSTEMS.map(sy => `<option ${sel.sys === sy.key ? 'selected' : ''}>${esc(sy.key)}</option>`).join('')}</select>
+        <button class="btn primary small" data-a="schedule" data-k="${esc(pj.name)}">${ico('cal', { color: '#fff', live: false })} Flag and download .ics</button></div>
+      <p class="mute small">Marks the system as "Meeting needed" and downloads a calendar invite for the next working day at 10:00.</p>
+      <h3 style="margin-top:14px">People on this project</h3>
+      ${people.length ? people.map(nm => `<button class="chip" data-a="go-office" data-k="${esc(nm)}">${esc(nm)}</button>`).join('') : '<span class="mute small">No task data yet. Import tasks in the Data tab.</span>'}
+    </section></div>`;
+}
+
+/* ----- office ----- */
+function stateLabel(p) { return p.state === 'help' ? 'Needs help' : p.state === 'room' ? 'Has room' : 'On track'; }
+function renderOffice(c) {
+  if (!c.team.length) return emptyCard;
+  if (!sel.person || !c.team.find(p => p.name === sel.person)) sel.person = (c.team.find(p => p.state === 'help') || c.team[0]).name;
+  const maxScale = Math.max(130, ...c.team.map(t => t.util + 5));
+  const selTask = sel.task ? S.tasks.find(t => t.id === sel.task) : null;
+  const desks = c.team.map(p => {
+    const own = selTask && selTask.person === p.name;
+    const chips = [...p.tasks].sort((a, b) => rem(b) - rem(a));
+    const shown = chips.slice(0, 4).map(t => `<div class="task${rem(t) <= 0.05 ? ' done' : ''}${sel.task === t.id ? ' sel' : ''}${t.from ? ' from' : ''}" draggable="true" data-task="${esc(t.id)}" data-a="sel-task" data-k="${esc(t.id)}" role="button" tabindex="0" title="${esc(t.title)} · ${esc(t.project)}${t.from ? ' · from ' + esc(t.from) : ''}"><span class="t">${esc(t.title)}</span><span class="h">${r1(t.done)}/${r1(t.planned)} h</span><i class="prog" style="width:${t.planned ? clamp(t.done / t.planned * 100, 0, 100) : 0}%"></i></div>`).join('');
+    const cls = p.util > S.th.overload ? 'o' : '';
+    return `<div class="desk${sel.person === p.name ? ' sel' : ''}${selTask && !own ? ' target' : ''}" data-a="sel-person" data-k="${esc(p.name)}" data-drop="${esc(p.name)}" role="button" tabindex="0" aria-label="${esc(p.name)}, ${stateLabel(p)}">
+      <div class="stage">${figure(p.state, chips.filter(t => rem(t) > 0.05).length)}</div>
+      <div class="who"><b>${esc(p.name)}</b><span class="mute small">${esc(p.role)}</span><span class="flag ${p.state}">${stateLabel(p)}</span></div>
+      <div class="meter"><span>Load ${pct(p.util)}</span><div class="bar"><i class="${cls}" style="width:${clamp(p.util / maxScale * 100, 0, 100)}%"></i><b style="left:${S.th.overload / maxScale * 100}%"></b></div></div>
+      <div class="meter"><span>Pace ${p.pace === null ? '–' : pct(p.pace * 100)}</span><div class="bar"><i class="${p.behind ? 'o' : 'p'}" style="width:${p.pace === null ? 0 : clamp(p.pace / 1.5 * 100, 0, 100)}%"></i><b style="left:66.7%"></b></div></div>
+      ${shown}${chips.length > 4 ? `<div class="stackmore">+${chips.length - 4} more tasks</div>` : ''}
+      ${selTask && !own ? `<p style="margin:8px 0 0"><button class="btn primary small" data-a="move-here" data-k="${esc(p.name)}">Move selected task here</button></p>` : ''}
+    </div>`;
+  }).join('');
+  const p = c.team.find(x => x.name === sel.person);
+  const sorted = [...p.tasks].sort((a, b) => rem(b) - rem(a));
+  const room = c.team.filter(x => x.name !== p.name && x.util < S.th.overload - 10).sort((a, b) => a.util - b.util)[0];
+  const big = sorted.find(t => rem(t) > 0.5);
+  const sug = (p.state === 'help' && room && big)
+    ? `<div class="warn" style="margin:10px 0">Suggested handover: move the remaining ${r1(rem(big))} h of “${esc(big.title)}” to ${esc(room.name)} (${pct(room.util)} loaded). <button class="btn primary small" data-a="handover" data-k="${esc(big.id)}" data-to="${esc(room.name)}">Move it</button></div>` : '';
+  const rows = sorted.map(t => `<tr><td>${esc(t.title)}${t.from ? ` <span class="tag s-meet">from ${esc(t.from)}</span>` : ''}</td><td>${esc(t.project)}</td><td class="num">${r1(t.done)} / ${r1(t.planned)} h</td><td><button class="btn small" data-a="sel-task" data-k="${esc(t.id)}">${sel.task === t.id ? 'Selected' : 'Select'}</button></td></tr>`).join('');
+  return `<div class="note">Each desk is a person. Drag a task card onto another desk, or click a task and then <b>Move selected task here</b>. Finished hours stay with the person who did them; only the remaining work moves.</div>
+  <div class="actions" style="margin:12px 0">${S.lastMove ? `<button class="btn small" data-a="undo-move">Undo last move</button>` : ''}${sel.task ? `<button class="btn small" data-a="clear-task">Cancel selection</button>` : ''}</div>
+  <div class="floor"><div class="desks">${desks}</div></div>
+  <div class="legend"><span class="l1">Has room</span><span class="l2">On track</span><span class="l3">Needs help</span></div>
+  <section class="card" style="margin-top:14px"><h3>${esc(p.name)} <span class="mute small">${esc(p.role)}</span> <span class="flag ${p.state}" style="margin-left:6px">${stateLabel(p)}</span></h3>
+    <p class="small">Load <b>${pct(p.util)}</b> (${r1(p.assigned)} of ${r1(p.capacity)} h/week) · Pace <b>${p.pace === null ? '–' : pct(p.pace * 100)}</b> (${r1(p.done)} h done, ${pct(c.frac * 100)} of the work week has passed)</p>
+    ${sug}
+    <div class="tablewrap"><table><thead><tr><th>Task</th><th>Project</th><th class="num">Done / planned</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="4" class="empty">No tasks. Import tasks in the Data tab.</td></tr>'}</tbody></table></div>
+    <p style="margin-top:10px"><button class="btn small" data-a="focus-city" data-k="${esc(p.name)}">Show their objects on the map</button></p>
+    <p class="mute small">Pace compares hours done with hours planned for the part of the week that has passed. Below 75% counts as behind. It is a prompt to offer help, not a performance rating.</p>
+  </section>`;
+}
+
+function renderTest() {
+  const T = S.test, cc = S.calc;
+  const hp = mean(T.map(r => r.hp).filter(x => x !== null)), hd = mean(T.map(r => r.hd).filter(x => x !== null));
+  const maxH = Math.max(1, ...T.flatMap(r => [r.hp || 0, r.hd || 0]));
+  const bars = T.length ? T.map(r => `<div class="cmp"><div class="small"><b>Week ${esc(r.week)}</b><br><span class="mute">${esc(r.dept)}</span></div><div>
+      <div class="bar" style="margin-bottom:5px"><i class="pp" style="width:${(r.hp || 0) / maxH * 100}%"></i></div>
+      <div class="bar"><i class="d" style="width:${(r.hd || 0) / maxH * 100}%"></i></div>
+      <div class="small mute" style="margin-top:3px">Person: ${r.hp === null ? '–' : r.hp + ' h'} · Dashboard: ${r.hd === null ? '–' : r.hd + ' h'}</div></div></div>`).join('') : `<p class="empty">No weeks logged yet. Add your first week below.</p>`;
+  const red = hp && hd !== null ? Math.round((hp - hd) / hp * 100) : null;
+  const costP = hp !== null ? hp / 24 * cc.loss * cc.perMonth : null, costD = hd !== null ? hd / 24 * cc.loss * cc.perMonth : null;
+  const rows = T.map((r, i) => `<tr><td>${esc(r.week)}</td><td>${esc(r.dept)}</td><td>${esc(r.process)}</td><td class="num">${r.cp ?? '–'}</td><td class="num">${r.cd ?? '–'}</td><td class="num">${r.hp ?? '–'}</td><td class="num">${r.hd ?? '–'}</td><td class="num">${r.fa ?? '–'}</td><td class="num">${r.rh ?? '–'}</td><td><button class="btn small danger" data-a="del-test" data-i="${i}" aria-label="Delete row">Delete</button></td></tr>`).join('');
+  return `<div class="note">The two-week parallel test: pick one department and one process. A person keeps doing it the old way while the dashboard watches the same process. Each week, log how long a problem took to be noticed and acted on, by each method.</div>
+  <div class="cols2" style="margin-top:14px">
+    <section class="card"><h3>Hours from problem to action</h3>${bars}
+      <div class="legend"><span class="l2">Person</span><span class="ls-wip">Dashboard</span></div>
+      ${red !== null ? `<p class="big">${red}% faster</p><p class="mute small">Average across logged weeks: person ${r1(hp)} h, dashboard ${r1(hd)} h.</p>` : ''}</section>
+    <section class="card"><h3>What the blind spot costs</h3>
+      <form class="grid" data-form="calc" style="grid-template-columns:1fr 1fr">
+        <label>Loss per problem per day ($)<input type="number" min="0" step="any" name="loss" value="${cc.loss}"></label>
+        <label>Problems per month<input type="number" min="0" step="any" name="perMonth" value="${cc.perMonth}"></label>
+      </form>
+      ${costP !== null && costD !== null ? `<p style="margin-top:12px">Monthly cost of delay with a person: <b>${usd(costP)}</b><br>With the dashboard: <b>${usd(costD)}</b><br>Difference: <b class="big" style="font-size:20px">${usd(costP - costD)} / month</b></p>` : `<p class="empty">Log hours for both methods to see the cost.</p>`}
+      <p class="mute small">Formula: days unseen × loss per day × problems per month. Replace the example inputs with your own numbers.</p></section>
+  </div>
+  <section class="card" style="margin-top:14px"><h3>Weekly log</h3>
+    <form class="grid" data-form="test">
+      <label>Week #<input type="number" min="1" step="1" name="week" required value="${T.length ? Math.max(...T.map(r => +r.week || 0)) + 1 : 1}"></label>
+      <label>Department<input type="text" name="dept" required maxlength="60" placeholder="Engineering"></label>
+      <label>Process<input type="text" name="process" required maxlength="60" placeholder="Project status"></label>
+      <label>Caught by person<input type="number" min="0" step="1" name="cp"></label>
+      <label>Caught by dashboard<input type="number" min="0" step="1" name="cd"></label>
+      <label>Hours to act, person<input type="number" min="0" step="any" name="hp"></label>
+      <label>Hours to act, dashboard<input type="number" min="0" step="any" name="hd"></label>
+      <label>False alarms<input type="number" min="0" step="1" name="fa"></label>
+      <label>Reporting hours / week<input type="number" min="0" step="any" name="rh"></label>
+      <div><button class="btn primary" type="submit">Add week</button></div>
+    </form>
+    <div class="tablewrap" style="margin-top:12px"><table><thead><tr><th>Week</th><th>Dept</th><th>Process</th><th class="num">Person caught</th><th class="num">Dash caught</th><th class="num">Person h</th><th class="num">Dash h</th><th class="num">False alarms</th><th class="num">Report h</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="10" class="empty">No rows yet.</td></tr>'}</tbody></table></div>
+    <p style="margin-top:10px"><button class="btn small" data-a="export-test">Download CSV</button> <label class="btn small" style="display:inline-block;margin:0;color:var(--ink);font-size:13px">Import CSV<input type="file" accept=".csv,text/csv" data-f="import-test" hidden></label></p>
+  </section>`;
+}
+
+function renderAudit(c) {
+  const al = Object.values(S.alerts);
+  const n = s => al.filter(a => a.state === s).length;
+  const reviewed = n('approved') + n('false');
+  const fr = reviewed ? Math.round(n('false') / reviewed * 100) : null;
+  const last = S.audit[S.audit.length - 1];
+  const lastAcc = last ? Math.round(last.correct / last.sampled * 100) : null;
+  const items = ['Sample 10 flags from the week and trace each one back to its source system.', 'Compare project count, total hours and deadlines with the original records.', 'Ask the team what went wrong that the dashboard never flagged.', 'Log the accuracy below and keep the trend.'];
+  const k = kpis(c);
+  const rows = S.audit.map((a, i) => `<tr><td>${esc(a.date)}</td><td>${esc(a.auditor)}</td><td class="num">${a.sampled}</td><td class="num">${a.correct}</td><td class="num"><b>${Math.round(a.correct / a.sampled * 100)}%</b></td><td><button class="btn small danger" data-a="del-audit" data-i="${i}">Delete</button></td></tr>`).join('');
+  return `<div class="note">A dashboard nobody checks is a confident liar. Name one admin to verify it: the boss, a team lead, or an independent person hired for this role. About 30 minutes a week.</div>
+  ${lastAcc !== null && lastAcc < 90 ? `<div class="warn" style="margin-top:12px">Latest accuracy is ${lastAcc}%. Below about 90%, fix the data before trusting any suggestion.</div>` : ''}
+  <div class="cols2" style="margin-top:14px">
+    <section class="card"><h3>Weekly audit checklist</h3>${items.map((t, i) => `<label class="check" style="color:var(--ink);font-weight:400"><input type="checkbox" data-f="check" data-i="${i}" ${S.checks['c' + i] ? 'checked' : ''}><span>${esc(t)}</span></label>`).join('')}
+      <p><button class="btn small" data-a="clear-checks">Reset checklist</button></p></section>
+    <section class="card"><h3>What the dashboard has flagged</h3>
+      <p>Alerts raised: <b>${al.length}</b> · open: <b>${n('open')}</b> · fix approved: <b>${n('approved')}</b> · false alarms: <b>${n('false')}</b> · dismissed: <b>${n('dismissed')}</b></p>
+      <p>False alarm rate (of reviewed alerts): <b>${fr === null ? '–' : fr + '%'}</b></p>
+      <h3 style="margin-top:14px">Totals to reconcile with your source records</h3>
+      <p class="small">Projects: <b>${c.projects.length}</b> · People: <b>${c.team.length}</b> · Tasks: <b>${S.tasks.length}</b> · Assigned hours/week: <b>${r1(k.asg)}</b> · Capacity hours/week: <b>${r1(k.cap)}</b></p></section>
+  </div>
+  <section class="card" style="margin-top:14px"><h3>Audit log</h3>
+    <form class="grid" data-form="audit">
+      <label>Date<input type="date" name="date" required value="${iso(Date.now())}"></label>
+      <label>Auditor<input type="text" name="auditor" required maxlength="60" placeholder="Name or role"></label>
+      <label>Flags sampled<input type="number" min="1" step="1" name="sampled" required value="10"></label>
+      <label>Confirmed correct<input type="number" min="0" step="1" name="correct" required></label>
+      <div><button class="btn primary" type="submit">Add audit</button></div>
+    </form>
+    <div class="tablewrap" style="margin-top:12px"><table><thead><tr><th>Date</th><th>Auditor</th><th class="num">Sampled</th><th class="num">Correct</th><th class="num">Accuracy</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="6" class="empty">No audits yet.</td></tr>'}</tbody></table></div>
+  </section>`;
+}
+
+function renderData() {
+  const th = S.th;
+  const f = (k, l, min, max) => `<label>${l}<input type="number" min="${min}" max="${max}" step="1" data-f="th" data-k="${k}" value="${th[k]}"></label>`;
+  const file = (id, label) => `<label class="btn primary small" style="display:inline-block;margin:0;color:#fff;font-size:13px">${label}<input type="file" accept=".csv,text/csv" data-f="${id}" hidden></label>`;
+  return `${dataMsg ? `<div class="msg ${dataMsg.ok ? 'ok' : 'err'}" role="alert">${esc(dataMsg.text)}</div>` : ''}
+  <div class="cols2">
+    <section class="card"><h3>1. Import your team</h3>
+      <p class="mute small">Columns: <code>name, role, capacity_hours, assigned_hours</code> (hours per week).</p>
+      <p>${file('import-team', 'Choose team.csv')} <button class="btn small" data-a="tpl-team">Download template</button></p>
+      <h3 style="margin-top:16px">2. Import your projects</h3>
+      <p class="mute small">Columns: <code>name, owner, start, deadline, progress_pct, value_usd, hours_remaining</code>. Dates look like 2026-12-31. The owner must match a name in your team file.</p>
+      <p>${file('import-projects', 'Choose projects.csv')} <button class="btn small" data-a="tpl-projects">Download template</button></p>
+      <h3 style="margin-top:16px">3. Optional: site systems (Objects tab)</h3>
+      <p class="mute small">Columns: <code>project, system, status, note</code>. Systems: Ventilation, Heating, Cooling, Electrical, Controls. Status: not started, installation, done, needs correction, meeting needed.</p>
+      <p>${file('import-systems', 'Choose systems.csv')} <button class="btn small" data-a="tpl-systems">Download template</button></p>
+      <h3 style="margin-top:16px">4. Optional: tasks (Office tab)</h3>
+      <p class="mute small">Columns: <code>person, project, task, hours_planned, hours_done</code>. When tasks are imported, each person's weekly load is the sum of their planned hours.</p>
+      <p>${file('import-tasks', 'Choose tasks.csv')} <button class="btn small" data-a="tpl-tasks">Download template</button></p>
+      <p class="mute small">Update progress and hours, then re-import whenever the numbers change. The dashboard recomputes everything.</p></section>
+    <section class="card"><h3>Thresholds</h3>
+      <form class="grid" style="grid-template-columns:1fr 1fr" onsubmit="return false">
+        ${f('overload', 'Overloaded above (% utilization)', 50, 200)}${f('optimal', 'Has room below (% utilization)', 10, 100)}
+        ${f('atRisk', 'At risk when behind by (points)', 1, 50)}${f('late', 'Late when behind by (points)', 2, 80)}
+      </form>
+      <p class="mute small">"Behind" = expected progress from start and deadline minus reported progress.</p>
+      <h3 style="margin-top:16px">Your data</h3>
+      <p><button class="btn small" data-a="export-team">Export team</button> <button class="btn small" data-a="export-projects">Export projects</button> <button class="btn small" data-a="export-systems">Export systems</button> <button class="btn small" data-a="export-tasks">Export tasks</button></p>
+      <p><button class="btn small" data-a="reset-demo">Reset to demo</button> <button class="btn small danger" data-a="clear-all">Start empty</button></p>
+      <p class="note">Everything is stored only in this browser (localStorage). Clearing site data removes it. Nothing is uploaded anywhere.</p></section>
+  </div>`;
+}
+
+function render() {
+  const c = calc(); syncAlerts(c);
+  document.body.classList.toggle('noanim', !S.anim);
+  document.body.classList.toggle('anim-auto', S.anim);
+  $('#demoBadge').hidden = !S.isDemo;
+  $('#topActions').innerHTML = `${S.isDemo ? `<button class="btn primary" data-a="simulate">Simulate a slip</button><button class="btn" data-a="reset-demo">Reset demo</button>` : ''}<button class="btn" data-a="toggle-anim" aria-pressed="${S.anim}">Animations: ${S.anim ? 'on' : 'off'}</button>`;
+  const tabs = [['dash', 'Dashboard'], ['city', 'Objects'], ['office', 'Office'], ['test', 'Two-week test'], ['audit', 'Audit'], ['data', 'Data & settings']];
+  $('#tabs').innerHTML = tabs.map(t => `<button class="tab" role="tab" aria-selected="${view === t[0]}" data-a="tab" data-k="${t[0]}">${t[1]}</button>`).join('');
+  $('#view').innerHTML = view === 'dash' ? renderDash(c) : view === 'city' ? renderCity(c) : view === 'office' ? renderOffice(c) : view === 'test' ? renderTest() : view === 'audit' ? renderAudit(c) : renderData();
+}
+
+/* ---------- actions ---------- */
+function applyMoves(moves, from, sign) {
+  const o = S.team.find(t => t.name === from);
+  for (const m of moves) {
+    const t = S.team.find(x => x.name === m.name);
+    if (t) t.assigned = r1(t.assigned + sign * m.hours);
+    if (o) o.assigned = r1(o.assigned - sign * m.hours);
+  }
+}
+function clearDemoIfNeeded(keep) {
+  if (!S.isDemo) return;
+  S.isDemo = false; S.test = []; S.alerts = {}; S.audit = []; S.checks = {}; S.systems = []; S.tasks = []; S.lastMove = null;
+  if (keep !== 'team') S.team = [];
+  if (keep !== 'projects') S.projects = [];
+}
+function nextWorkday10() {
+  const d = new Date(); d.setDate(d.getDate() + 1);
+  while (d.getDay() === 0 || d.getDay() === 6) d.setDate(d.getDate() + 1);
+  d.setHours(10, 0, 0, 0); return d;
+}
+function meetingICS(project, system) {
+  const p2 = n => String(n).padStart(2, '0');
+  const fmt = d => `${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}T${p2(d.getHours())}${p2(d.getMinutes())}00`;
+  const s = nextWorkday10(), e = new Date(s.getTime() + 30 * 60000);
+  const tx = v => String(v).replace(/[\\;,]/g, m => '\\' + m).replace(/\r?\n/g, '\\n');
+  const uid = (window.crypto && crypto.randomUUID ? crypto.randomUUID() : String(Date.now())) + '@blind-spot-dashboard';
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Blind Spot Dashboard//EN', 'BEGIN:VEVENT', 'UID:' + uid, 'DTSTAMP:' + fmt(new Date()), 'DTSTART:' + fmt(s), 'DTEND:' + fmt(e),
+    'SUMMARY:' + tx(`${project}: ${system} meeting`), 'DESCRIPTION:' + tx(`Flagged in Blind Spot Dashboard. System: ${system}.`), 'END:VEVENT', 'END:VCALENDAR'].join('\r\n') + '\r\n';
+}
+function manualHandover(task, to) {
+  const ops = []; const t = S.tasks.find(x => x.id === task);
+  if (!t || t.person === to) return false;
+  if (handoverChunk(t, to, rem(t), ops) <= 0) { toast('That task has no remaining hours to move.'); return false; }
+  S.lastMove = ops; sel.task = null; toast(`Moved to ${to}.`); return true;
+}
+const teamRows = () => calc().team.map(t => [t.name, t.role, t.capacity, t.assigned]);
+const actions = {
+  tab(k) { view = k; dataMsg = null; },
+  'go-data'() { view = 'data'; },
+  'reset-demo'() { const a = S.anim; S = demoState(); S.anim = a; sel.project = sel.person = sel.task = sel.focus = null; view = 'dash'; save(); toast('Demo data restored.'); },
+  'clear-all'() { if (!confirm('Remove all data from this browser and start empty?')) return false; const a = S.anim; S = Object.assign(demoState(), { isDemo: false, team: [], projects: [], test: [], alerts: {}, audit: [], checks: {}, systems: [], tasks: [], lastMove: null, anim: a }); sel.project = sel.person = sel.task = sel.focus = null; view = 'data'; },
+  'toggle-anim'() { S.anim = !S.anim; },
+  simulate() {
+    const c = calc(); const ok = c.projects.filter(p => p.status === 'ok');
+    if (!ok.length) { toast('Every active project is already behind. Reset the demo to try again.'); return false; }
+    const p = ok[Math.floor(Math.random() * ok.length)];
+    S.projects.find(x => x.name === p.name).progress = Math.max(0, Math.round(p.exp - S.th.atRisk - 6));
+    toast(`${p.name} just slipped. Watch the Alerts section.`);
+  },
+  approve(k) {
+    const c = calc(), p = c.projects.find(x => x.name === k); if (!p) return false;
+    const sg = suggest(p, c); if (!sg.moves.length) return false;
+    const a = S.alerts[k];
+    if (S.tasks.length) { const ops = []; for (const m of sg.moves) takeHours(sg.from, m.name, m.hours, ops); Object.assign(a, { state: 'approved', actedAt: Date.now(), ops }); }
+    else { applyMoves(sg.moves, sg.from, 1); Object.assign(a, { state: 'approved', actedAt: Date.now(), moves: sg.moves, from: sg.from }); }
+    toast('Fix approved. Workload rebalanced.');
+  },
+  false(k) { if (S.alerts[k]) Object.assign(S.alerts[k], { state: 'false', actedAt: Date.now() }); },
+  dismiss(k) { if (S.alerts[k]) Object.assign(S.alerts[k], { state: 'dismissed', actedAt: Date.now() }); },
+  undo(k) {
+    const a = S.alerts[k]; if (!a) return false;
+    if (a.state === 'approved') { if (a.ops) undoOps(a.ops); else if (a.moves) applyMoves(a.moves, a.from, -1); }
+    S.alerts[k] = { state: 'open', firstSeen: a.firstSeen };
+  },
+  'go-city'(k) { sel.project = k; sel.focus = null; view = 'city'; },
+  'sel-project'(k) { sel.project = k; },
+  'clear-focus'() { sel.focus = null; },
+  'focus-city'(k) { sel.focus = k; const t = S.tasks.find(x => x.person === k); const own = S.projects.find(x => x.owner === k); sel.project = (own || (t && S.projects.find(x => x.name === t.project)) || S.projects[0] || {}).name || null; view = 'city'; },
+  'go-office'(k) { sel.person = k; view = 'office'; },
+  'sel-person'(k) { sel.person = k; },
+  'sel-task'(k) { sel.task = sel.task === k ? null : k; },
+  'clear-task'() { sel.task = null; },
+  'move-here'(k) { if (!sel.task || !manualHandover(sel.task, k)) return false; },
+  handover(k, el) { if (!manualHandover(k, el.dataset.to)) return false; },
+  'undo-move'() { if (S.lastMove) { undoOps(S.lastMove); S.lastMove = null; toast('Move undone.'); } },
+  schedule(k) {
+    const sy = sel.sys || 'Ventilation';
+    if (getSys(k, sy).status !== 'ok') setSys(k, sy, { status: 'meet' });
+    download(`meeting-${k.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}.ics`, meetingICS(k, sy), 'text/calendar');
+    toast(`${sy} flagged. Calendar invite downloaded.`);
+  },
+  'del-test'(k, el) { S.test.splice(+el.dataset.i, 1); },
+  'del-audit'(k, el) { S.audit.splice(+el.dataset.i, 1); },
+  'clear-checks'() { S.checks = {}; },
+  'export-test'() {
+    download('two-week-test.csv', toCSV(['week','department','process','problems_caught_by_person','problems_caught_by_dashboard','hours_to_detect_person','hours_to_detect_dashboard','false_alarms','reporting_hours'], S.test.map(r => [r.week, r.dept, r.process, r.cp, r.cd, r.hp, r.hd, r.fa, r.rh])));
+    return false;
+  },
+  'export-team'() { download('team.csv', toCSV(['name','role','capacity_hours','assigned_hours'], teamRows())); return false; },
+  'export-projects'() { download('projects.csv', toCSV(['name','owner','start','deadline','progress_pct','value_usd','hours_remaining'], S.projects.map(p => [p.name, p.owner, p.start, p.deadline, p.progress, p.value, p.hours]))); return false; },
+  'export-systems'() { download('systems.csv', toCSV(['project','system','status','note'], S.systems.map(r => [r.project, r.system, ST[r.status].label.toLowerCase(), r.note]))); return false; },
+  'export-tasks'() { download('tasks.csv', toCSV(['person','project','task','hours_planned','hours_done'], S.tasks.map(t => [t.person, t.project, t.title, t.planned, t.done]))); return false; },
+  'tpl-team'() { const d = demoState(); download('team.csv', toCSV(['name','role','capacity_hours','assigned_hours'], d.team.map(t => [t.name, t.role, t.capacity, t.assigned]))); return false; },
+  'tpl-projects'() { const d = demoState(); download('projects.csv', toCSV(['name','owner','start','deadline','progress_pct','value_usd','hours_remaining'], d.projects.map(p => [p.name, p.owner, p.start, p.deadline, p.progress, p.value, p.hours]))); return false; },
+  'tpl-systems'() { const d = demoState(); download('systems.csv', toCSV(['project','system','status','note'], d.systems.map(r => [r.project, r.system, ST[r.status].label.toLowerCase(), r.note]))); return false; },
+  'tpl-tasks'() { const d = demoState(); download('tasks.csv', toCSV(['person','project','task','hours_planned','hours_done'], d.tasks.map(t => [t.person, t.project, t.title, t.planned, t.done]))); return false; }
+};
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-a]'); if (!el) return;
+  const fn = actions[el.dataset.a]; if (!fn) return;
+  const r = fn(el.dataset.k, el);
+  if (r === false) return;
+  save(); render();
+});
+document.addEventListener('keydown', e => {
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('[role="button"][data-a]')) {
+    e.preventDefault(); e.target.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+  }
+});
+
+/* drag and drop for tasks */
+document.addEventListener('dragstart', e => {
+  const t = e.target.closest && e.target.closest('[data-task]'); if (!t) return;
+  e.dataTransfer.setData('text/plain', t.dataset.task); e.dataTransfer.effectAllowed = 'move'; sel.task = t.dataset.task;
+});
+document.addEventListener('dragover', e => { const d = e.target.closest && e.target.closest('[data-drop]'); if (d) { e.preventDefault(); d.classList.add('over'); } });
+document.addEventListener('dragleave', e => { const d = e.target.closest && e.target.closest('[data-drop]'); if (d && !d.contains(e.relatedTarget)) d.classList.remove('over'); });
+document.addEventListener('drop', e => {
+  const d = e.target.closest && e.target.closest('[data-drop]'); if (!d) return;
+  e.preventDefault(); d.classList.remove('over');
+  const id = e.dataTransfer.getData('text/plain') || sel.task;
+  if (id) { manualHandover(id, d.dataset.drop); save(); render(); }
+});
+
+document.addEventListener('submit', e => {
+  const form = e.target.closest('form[data-form]'); if (!form) return;
+  e.preventDefault();
+  const fd = Object.fromEntries(new FormData(form));
+  const n = v => v === '' || v === undefined ? null : Math.max(0, parseFloat(v));
+  if (form.dataset.form === 'test') {
+    S.test.push({ week: parseInt(fd.week, 10) || 1, dept: fd.dept.trim().slice(0, 60), process: fd.process.trim().slice(0, 60), cp: n(fd.cp), cd: n(fd.cd), hp: n(fd.hp), hd: n(fd.hd), fa: n(fd.fa), rh: n(fd.rh) });
+    toast('Week added.');
+  } else if (form.dataset.form === 'audit') {
+    const sampled = Math.max(1, parseInt(fd.sampled, 10) || 1), correct = clamp(parseInt(fd.correct, 10) || 0, 0, sampled);
+    S.audit.push({ date: fd.date, auditor: fd.auditor.trim().slice(0, 60), sampled, correct });
+    toast('Audit logged.');
+  } else return;
+  save(); render();
+});
+
+const normStatus = v => { const s = String(v).trim().toLowerCase(); return ST[s] ? s : ST_ALIAS[s]; };
+document.addEventListener('change', async e => {
+  const el = e.target, f = el.dataset && el.dataset.f; if (!f) return;
+  if (f === 'th') { const v = parseFloat(el.value); if (isFinite(v)) { S.th[el.dataset.k] = v; save(); render(); } return; }
+  if (f === 'check') { S.checks['c' + el.dataset.i] = el.checked; save(); return; }
+  if (f === 'sys-status') { setSys(el.dataset.k, el.dataset.s, { status: el.value }); save(); render(); return; }
+  if (f === 'sys-note') { setSys(el.dataset.k, el.dataset.s, { note: el.value.slice(0, 120) }); save(); return; }
+  if (f === 'sys-pick') { sel.sys = el.value; return; }
+  if (el.name === 'loss' || el.name === 'perMonth') { const v = parseFloat(el.value); if (isFinite(v) && v >= 0) { S.calc[el.name] = v; save(); render(); } return; }
+  if (f.startsWith('import-')) {
+    const file = el.files && el.files[0]; if (!file) return;
+    try {
+      if (file.size > 2 * 1024 * 1024) throw new Error('File is larger than 2 MB.');
+      const text = await file.text();
+      if (f === 'import-team') {
+        const rows = csvObjects(text, ['name', 'capacity_hours', 'assigned_hours']);
+        const seen = new Set();
+        const team = rows.map((r, i) => {
+          if (!r.name) throw new Error(`Row ${i + 2}: name is empty.`);
+          if (seen.has(r.name.toLowerCase())) throw new Error(`Row ${i + 2}: duplicate name "${r.name}".`);
+          seen.add(r.name.toLowerCase());
+          const capacity = need(r.capacity_hours, 'capacity_hours', i + 2);
+          if (capacity <= 0) throw new Error(`Row ${i + 2}: capacity_hours must be above 0.`);
+          return { name: r.name.slice(0, 60), role: (r.role || '').slice(0, 60), capacity, assigned: Math.max(0, need(r.assigned_hours, 'assigned_hours', i + 2)) };
+        });
+        clearDemoIfNeeded('team'); S.team = team; S.alerts = {};
+        dataMsg = { ok: true, text: `Imported ${team.length} people.${S.projects.length ? '' : ' Now import your projects file.'}` };
+      } else if (f === 'import-projects') {
+        const rows = csvObjects(text, ['name', 'owner', 'start', 'deadline', 'progress_pct']);
+        const projects = rows.map((r, i) => {
+          if (!r.name) throw new Error(`Row ${i + 2}: name is empty.`);
+          return { name: r.name.slice(0, 80), owner: r.owner.slice(0, 60), start: needDate(r.start, 'start', i + 2), deadline: needDate(r.deadline, 'deadline', i + 2),
+            progress: clamp(need(r.progress_pct, 'progress_pct', i + 2), 0, 100), value: Math.max(0, opt(r.value_usd || '', 'value_usd', i + 2) || 0), hours: Math.max(0, opt(r.hours_remaining || '', 'hours_remaining', i + 2) || 0) };
+        });
+        if (new Set(projects.map(p => p.name)).size !== projects.length) throw new Error('Project names must be unique.');
+        clearDemoIfNeeded('projects'); S.projects = projects; S.alerts = {};
+        const names = new Set(S.team.map(t => t.name.toLowerCase()));
+        const missing = [...new Set(projects.map(p => p.owner).filter(o => o && !names.has(o.toLowerCase())))];
+        dataMsg = { ok: true, text: `Imported ${projects.length} projects.${missing.length ? ' Owners not found in your team file: ' + missing.slice(0, 5).join(', ') + '.' : ''}${S.team.length ? '' : ' Now import your team file.'}` };
+      } else if (f === 'import-systems') {
+        const rows = csvObjects(text, ['project', 'system', 'status']);
+        const known = new Set(SYSTEMS.map(s => s.key.toLowerCase()));
+        const out = rows.map((r, i) => {
+          const st = normStatus(r.status);
+          if (!st) throw new Error(`Row ${i + 2}: unknown status "${r.status}". Use: not started, installation, done, needs correction, meeting needed.`);
+          const sys = SYSTEMS.find(s => s.key.toLowerCase() === r.system.toLowerCase());
+          if (!sys) throw new Error(`Row ${i + 2}: unknown system "${r.system}". Use: ${SYSTEMS.map(s => s.key).join(', ')}.`);
+          if (!r.project) throw new Error(`Row ${i + 2}: project is empty.`);
+          return { project: r.project.slice(0, 80), system: sys.key, status: st, note: (r.note || '').slice(0, 120) };
+        });
+        S.systems = out;
+        const pn = new Set(S.projects.map(p => p.name)); const miss = [...new Set(out.map(o => o.project).filter(x => !pn.has(x)))];
+        dataMsg = { ok: true, text: `Imported ${out.length} system rows.${miss.length ? ' Projects not found: ' + miss.slice(0, 5).join(', ') + '.' : ''}` };
+      } else if (f === 'import-tasks') {
+        const rows = csvObjects(text, ['person', 'project', 'task', 'hours_planned']);
+        const tasks = rows.map((r, i) => {
+          if (!r.person || !r.task) throw new Error(`Row ${i + 2}: person and task are required.`);
+          const planned = Math.max(0, need(r.hours_planned, 'hours_planned', i + 2));
+          const done = Math.min(planned, Math.max(0, opt(r.hours_done || '', 'hours_done', i + 2) || 0));
+          return { id: 't' + (i + 1), person: r.person.slice(0, 60), project: (r.project || '').slice(0, 80), title: r.task.slice(0, 80), planned, done };
+        });
+        S.tasks = tasks; S.seq = 1000 + tasks.length; S.lastMove = null; S.alerts = {};
+        const pn = new Set(S.team.map(t => t.name.toLowerCase())); const miss = [...new Set(tasks.map(t => t.person).filter(x => !pn.has(x.toLowerCase())))];
+        dataMsg = { ok: true, text: `Imported ${tasks.length} tasks.${miss.length ? ' People not found in your team file: ' + miss.slice(0, 5).join(', ') + '.' : ''}` };
+      } else if (f === 'import-test') {
+        const rows = csvObjects(text, ['week', 'hours_to_detect_person', 'hours_to_detect_dashboard']);
+        S.test = rows.map((r, i) => ({ week: parseInt(r.week, 10) || i + 1, dept: (r.department || '').slice(0, 60), process: (r.process || '').slice(0, 60),
+          cp: opt(r.problems_caught_by_person || '', 'problems_caught_by_person', i + 2), cd: opt(r.problems_caught_by_dashboard || '', 'problems_caught_by_dashboard', i + 2),
+          hp: opt(r.hours_to_detect_person, 'hours_to_detect_person', i + 2), hd: opt(r.hours_to_detect_dashboard, 'hours_to_detect_dashboard', i + 2),
+          fa: opt(r.false_alarms || '', 'false_alarms', i + 2), rh: opt(r.reporting_hours || '', 'reporting_hours', i + 2) }));
+        toast(`Imported ${S.test.length} weeks.`);
+      }
+      save();
+    } catch (err) { dataMsg = { ok: false, text: 'Import failed: ' + err.message }; }
+    el.value = ''; render();
+  }
+});
+
+render();
+})();
+</script>
+</body>
+</html>

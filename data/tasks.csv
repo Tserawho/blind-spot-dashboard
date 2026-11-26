@@ -1,0 +1,45 @@
+person,project,task,hours_planned,hours_done
+Marco,Hartmann Office Tower,HVAC load calculations,17.9,8.1
+Marco,Hartmann Office Tower,Duct layout,12.7,5.7
+Marco,Hartmann Office Tower,MEP coordination,9.4,4.2
+Marco,Westside School,Shop drawing review,7.2,3.3
+Priya,Rhine Clinic HVAC,Duct layout,14.6,8.8
+Priya,Rhine Clinic HVAC,MEP coordination,10.4,6.3
+Priya,Rhine Clinic HVAC,Shop drawing review,7.7,4.6
+Priya,Lakeview Hotel,Commissioning plan,5.7,3.4
+Grace,Elm Street Lofts,MEP coordination,14.8,11.7
+Grace,Elm Street Lofts,Shop drawing review,10.5,8.3
+Grace,Maple Court Retrofit,Commissioning plan,7.9,6.2
+Ava,Port Logistics Hall,Shop drawing review,14.7,11.6
+Ava,Port Logistics Hall,Commissioning plan,10.4,8.2
+Ava,Lakeview Hotel,Site survey,7.7,6.1
+Dan,Westside School,Commissioning plan,14.5,11.5
+Dan,Westside School,Site survey,10.3,8.1
+Dan,Union Station Annex,Control schematic,7.6,6
+Noah,Greenfield Data Room,Site survey,14.1,11.1
+Noah,Greenfield Data Room,Control schematic,10,7.9
+Noah,Hartmann Office Tower,Pump sizing,7.5,5.9
+Ben,Maple Court Retrofit,Control schematic,13.9,11
+Ben,Maple Court Retrofit,Pump sizing,9.9,7.8
+Ben,Rhine Clinic HVAC,Load calculations,7.4,5.9
+Felix,Union Station Annex,Pump sizing,13.6,10.8
+Felix,Union Station Annex,Load calculations,9.7,7.7
+Felix,Elm Street Lofts,Duct layout,7.1,5.6
+Chloe,Port Logistics Hall,Load calculations,13.2,10.4
+Chloe,Port Logistics Hall,Duct layout,9.4,7.4
+Chloe,,MEP coordination,7,5.5
+Hugo,Westside School,Duct layout,12.9,10.2
+Hugo,Westside School,MEP coordination,9.1,7.2
+Hugo,,Shop drawing review,6.8,5.4
+Emma,Greenfield Data Room,MEP coordination,12.5,9.9
+Emma,Greenfield Data Room,Shop drawing review,8.9,7
+Emma,,Commissioning plan,6.6,5.2
+Iris,Maple Court Retrofit,Shop drawing review,12.2,9.6
+Iris,Maple Court Retrofit,Commissioning plan,8.6,6.8
+Iris,,Site survey,6.4,5.1
+Lena,Lakeview Hotel,Commissioning plan,10.6,8.4
+Lena,Lakeview Hotel,Site survey,7.5,5.9
+Lena,,Control schematic,5.5,4.3
+Jonas,Union Station Annex,Site survey,10.6,8.4
+Jonas,Union Station Annex,Control schematic,7.5,5.9
+Jonas,,Pump sizing,5.5,4.3
